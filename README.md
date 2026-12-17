@@ -1,6 +1,6 @@
 # Roomprint
 
-Measurement-based IIR room correction for a live sound system. Final project for ECSE 4530 Digital Signal Processing, Rensselaer Polytechnic Institute, Fall 2026, by Henry McManus, Skyler Bell and Blake Hopper.
+Measurement-based IIR room correction for a live sound system. Developed for a Digital Signal Processing course at Rensselaer Polytechnic Institute by Skyler Bell, Blake Hopper, and Henry McManus.
 
 An exponential sine sweep is played through a house sound system and recorded at ten weighted listening positions. Each recording is deconvolved into an impulse response, trimmed, smoothed and averaged across positions. Four cut-only peaking biquads are fitted by least squares to the gap between the averaged response and a bass-forward target curve. The resulting eighth-order filter runs in real time on an STM32F767 between the DJ mixer and the speaker processor.
 
