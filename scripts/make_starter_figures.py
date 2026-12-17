@@ -1,11 +1,11 @@
-"""Measurement figures for the report: Figs. 1, 4, 8, 9, 10 and 11, made from data/raw/ (12/5 set).
+"""Measurement figures for the report: Figs. 4, 5, 7, 11 and 12, made from data/raw/ (12/5 set).
 Run from the project folder:  python3 scripts/make_starter_figures.py   (or scripts/make_all.py)
 Method (Section IV): sweep resampled 48k->44.1k (147/160), regularized FFT deconvolution
 (lambda = 1e-3 max|X|^2), trim -5/+500 ms around the direct sound, power-domain octave smoothing,
 normalized to the 500-1500 Hz mean.
-Report figures written: sweep_spectrograms (Fig. 1), starter_decay_t60 (Fig. 4),
-starter_spectrograms_retake (Fig. 8), starter_ir_window (Fig. 9), starter_smoothing_compare (Fig. 10),
-positions_overlay (Fig. 11). The other starter_*.png files are early drafts not used in the report."""
+Report figures written: sweep_spectrograms (Fig. 4), positions_overlay (Fig. 5),
+starter_decay_t60 (Fig. 7), starter_spectrograms_retake (Fig. 11), starter_smoothing_compare (Fig. 12).
+starter_ir_window.png is also written but is not in the final report. The other starter_*.png files are early drafts not used in the report."""
 import numpy as np, soundfile as sf, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -155,7 +155,7 @@ fig.tight_layout(); fig.savefig(OUT/"starter_before_after_template.png"); plt.cl
 print("sections:", [(round(a), round(b, 1)) for a, b in secs], "mean RMS before/after:", round(np.mean(before), 1), round(np.mean(after), 1))
 print(f"f0={f0:.1f} Hz  T60 median={T60:.2f} s  ({', '.join(f'{v:.2f}' for v in T60s)})")
 
-# 8. Fig. 1: played sweep vs. the clipped first take at position 4 (x4_take1_clipped.wav, replaced by x4_t2.wav)
+# 8. Fig. 4: played sweep vs. the clipped first take at position 4 (x4_take1_clipped.wav, replaced by x4_t2.wav)
 y4 = load("x4_take1_clipped")
 clip = np.flatnonzero(np.abs(y4) >= 0.999)/FS             # clipped sample times (s)
 def f_at(t, n=8192):                                                           # strongest frequency in the recording around time t
@@ -171,7 +171,7 @@ ax[1].text(clip.max()+0.15, 35, f"clipped\n~{f_at(clip.min()):.0f}-{f_at(clip.ma
 fig.tight_layout(); fig.savefig(OUT/"sweep_spectrograms.png"); plt.close(fig)
 print(f"x4 first take: {len(clip)} clipped samples at {clip.min():.2f}-{clip.max():.2f} s (~{f_at(clip.min()):.0f}-{f_at(clip.max()):.0f} Hz), length {len(y4)/FS:.1f} s")
 
-# 9. Fig. 11: all ten positions, 1/6-octave smoothed, with their power average
+# 9. Fig. 5: all ten positions, 1/6-octave smoothed, with their power average
 f, _ = mag(H["x1"][1]); m = (f >= 20) & (f <= 20000)
 fig, ax = plt.subplots(figsize=(10, 4.6))
 for c, p in zip(plt.cm.viridis(np.linspace(0, .9, len(POS))), POS):
