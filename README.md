@@ -4,12 +4,16 @@ Measurement-based IIR room correction for a live sound system. Developed for a D
 
 An exponential sine sweep is played through a house sound system and recorded at ten weighted listening positions. Each recording is deconvolved into an impulse response, trimmed, smoothed and averaged across positions. Four cut-only peaking biquads are fitted by least squares to the gap between the averaged response and a bass-forward target curve. The resulting eighth-order filter runs in real time on an STM32F767 between the DJ mixer and the speaker processor.
 
+The full write-up is the project report, *Roomprint: Measurement-Based IIR Room Correction for Live Sound Systems* (final report, December 2026). Figure numbers below refer to that report.
+
 Result: the weighted bass error to the target fell from 6.2 dB to 1.3 dB and the mid error from 1.6 dB to 0.8 dB.
 
 ## Reproduce everything
 
-Python 3 with the package versions in `requirements.txt`:
+Python 3.10 to 3.13, with the package versions in `requirements.txt`:
 
+    git clone https://github.com/skylerbell/roomprint
+    cd roomprint
     pip install -r requirements.txt
     python3 scripts/make_all.py
 
@@ -19,7 +23,7 @@ This runs, in order:
 2. `scripts/make_starter_figures.py`: measurement figures.
 3. `scripts/analyze_post.py`: before/after analysis of the post-filter recordings.
 
-It rewrites every report figure in `figures/` and takes about 10 seconds.
+It rewrites every report figure in `figures/` and takes about 10 seconds. The MATLAB files in `matlab/` are separate checks (they need MATLAB) and are not part of this run. The firmware needs the STM32 hardware, so it is included to read, not to run here.
 
 The coefficients committed in `data/filter/` are the ones running on the STM32. With the pinned versions, `make_all.py` reproduces them exactly; with other SciPy versions the least-squares fit can end a few iterations differently, which moves the filter response by less than 0.001 dB.
 
