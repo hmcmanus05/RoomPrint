@@ -1,0 +1,145 @@
+{
+  "target_hf_tilt": {
+    "from_Hz": 2000.0,
+    "dB_per_octave": -1.5
+  },
+  "fs_Hz": 48000,
+  "sections": [
+    {
+      "tier": "bass",
+      "f0_Hz": 91.78,
+      "gain_dB": -4.33,
+      "Q": 5.0
+    },
+    {
+      "tier": "bass",
+      "f0_Hz": 127.33,
+      "gain_dB": -10.03,
+      "Q": 3.696
+    },
+    {
+      "tier": "bass",
+      "f0_Hz": 187.86,
+      "gain_dB": -4.16,
+      "Q": 2.067
+    },
+    {
+      "tier": "mids",
+      "f0_Hz": 416.39,
+      "gain_dB": -3.22,
+      "Q": 1.322
+    }
+  ],
+  "band_Hz": {
+    "tier1_bass": [
+      70.0,
+      300.0
+    ],
+    "tier2_mids": [
+      300.0,
+      5000.0
+    ]
+  },
+  "target": {
+    "reference_band_Hz": [
+      400.0,
+      2000.0
+    ],
+    "reference_level_dB": -0.37,
+    "low_shelf_gain_dB": 6.0,
+    "low_shelf_corner_Hz": 105.0
+  },
+  "weights": "from data/raw/weights.csv",
+  "room": {
+    "L_m": 19.2,
+    "W_m": 5.97,
+    "H_m": 2.74,
+    "V_m3": 314.4,
+    "T60_low_s": 0.97,
+    "schroeder_Hz": 111.1
+  },
+  "rms_error_dB_by_sections": {
+    "0": {
+      "bass": 6.17,
+      "mids": 1.76,
+      "total": 3.87
+    },
+    "3": {
+      "bass": 1.16,
+      "mids": 0.85,
+      "total": 0.97
+    },
+    "4": {
+      "bass": 0.96,
+      "mids": 0.76,
+      "total": 0.83
+    },
+    "5": {
+      "bass": 0.92,
+      "mids": 0.75,
+      "total": 0.81
+    },
+    "6": {
+      "bass": 0.92,
+      "mids": 0.72,
+      "total": 0.79
+    }
+  },
+  "per_position_rms_dB": {
+    "bass_before": [
+      7.17,
+      6.17,
+      6.4,
+      5.41,
+      4.88,
+      6.03,
+      6.93,
+      4.88,
+      5.67,
+      7.7
+    ],
+    "bass_after": [
+      2.34,
+      2.53,
+      1.89,
+      2.53,
+      2.81,
+      1.93,
+      3.19,
+      2.53,
+      2.88,
+      2.95
+    ],
+    "mids_before": [
+      1.1,
+      2.14,
+      2.39,
+      2.11,
+      1.28,
+      1.85,
+      1.86,
+      1.94,
+      1.65,
+      2.13
+    ],
+    "mids_after": [
+      0.81,
+      1.35,
+      1.29,
+      1.19,
+      0.85,
+      0.99,
+      1.19,
+      1.1,
+      0.82,
+      1.45
+    ]
+  },
+  "plain_rms_vs_target_bass_dB": {
+    "before": 6.62,
+    "after": 3.02
+  },
+  "max_pole_radius": 0.9984596687093924,
+  "max_filter_gain_dB": -0.00011650538649783662,
+  "float32_vs_float64_max_dB": 0.01675879091989061
+}

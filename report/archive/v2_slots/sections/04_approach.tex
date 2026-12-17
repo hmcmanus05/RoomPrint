@@ -1,0 +1,115 @@
+% ===== 4. TECHNICAL APPROACH (25 pts, largest) — owners: Skyler 4.1-4.8 text, filter groupmate numbers, Henry 4.9 =====
+\section{Technical Approach \pts{25}}\label{sec:approach}
+\guide{~3 pages. Block diagrams first, then one subsection per block, every parameter value stated so someone else could rebuild it.}
+
+\begin{figure}[H]\centering\footnotesize
+\begin{tikzpicture}[node distance=4mm and 4mm, b/.style={draw,rounded corners,align=center,minimum height=8mm,fill=blue!4}, >=Stealth]
+\node[b] (s) {Exp.\ sweep\\$x[n]$, 48 kHz};
+\node[b,right=of s] (r) {Resample\\$\times 147/160$};
+\node[b,right=of r] (p) {Play: laptop $\to$ BT rx\\$\to$ PA $\to$ room};
+\node[b,right=of p] (m) {Mic $\to$ interface\\$y_i[n]$, 44.1 kHz};
+\node[b,below=7mm of m] (d) {Regularized\\FFT deconv.};
+\node[b,left=of d] (w) {Window\\$-5$ / $+500$ ms};
+\node[b,left=of w] (sm) {$1/6$-oct.\\smoothing};
+\node[b,left=of sm] (a) {Weighted avg.\\over 10 positions};
+\node[b,below=7mm of a] (t) {Compare to\\target, pick peaks};
+\node[b,right=of t] (bq) {Peaking biquads\\at $f_s \approx 47{,}991$ Hz};
+\node[b,right=of bq] (c) {Coefficients\\$\{b_0,b_1,b_2,-a_1,-a_2\}$};
+\draw[->] (s)--(r); \draw[->] (r)--(p); \draw[->] (p)--(m); \draw[->] (m)--(d);
+\draw[->] (d)--(w); \draw[->] (w)--(sm); \draw[->] (sm)--(a); \draw[->] (a)--(t); \draw[->] (t)--(bq); \draw[->] (bq)--(c);
+\draw[->,dashed] (r.south) |- ++(0,-4mm) -| ([xshift=-6mm]d.north);
+\end{tikzpicture}
+\caption{Offline measurement and design pipeline (MATLAB). The dashed line is the reference $x[n]$ fed to the deconvolution.}\label{fig:pipeline}
+\end{figure}
+
+\begin{figure}[H]\centering\footnotesize
+\begin{tikzpicture}[node distance=3mm, b/.style={draw,rounded corners,align=center,minimum height=8mm,fill=green!5}, >=Stealth]
+\node[b] (mx) {DJ\\mixer};
+\node[b,right=of mx] (by) {DPDT\\bypass};
+\node[b,right=of by] (adc) {PCM1808\\ADC};
+\node[b,right=of adc] (rx) {SAI1\_B $\to$ DMA\\\texttt{rxBuf}};
+\node[b,right=of rx,fill=orange!10] (f) {Biquad cascade\\(CMSIS, STM32)};
+\node[b,right=of f] (tx) {\texttt{txBuf} $\to$\\DMA $\to$ SAI1\_A};
+\node[b,below=6mm of tx] (dac) {PCM5102A\\DAC};
+\node[b,left=of dac] (dr) {DriveRack\\$\to$ amps};
+\node[b,left=of dr] (spk) {Speakers\\$\to$ room};
+\draw[->] (mx)--(by); \draw[->] (by)--(adc); \draw[->] (adc)--(rx); \draw[->] (rx)--(f); \draw[->] (f)--(tx); \draw[->] (tx)--(dac); \draw[->] (dac)--(dr); \draw[->] (dr)--(spk);
+\draw[->,dashed] (by.south) -- ++(0,-17mm) -| node[below,pos=0.25]{bypass path} (dr.south);
+\end{tikzpicture}
+\caption{Real-time signal chain. Both converters are clocked by SAI block A at $f_s \approx 47{,}991$ Hz.}\label{fig:chain}
+\end{figure}
+
+% ---------------------------------------------------------------------
+\subsection{Test signal: exponential sine sweep}
+The sweep rises from $f_1 = 20$ Hz to $f_2 = 20$ kHz over $T = 20$ s:
+\begin{equation}
+x(t)=\sin\!\left[\frac{2\pi f_1 T}{\ln(f_2/f_1)}\left(e^{\frac{t}{T}\ln(f_2/f_1)}-1\right)\right].
+\end{equation}
+\wslot{W16}{SB}{why an exponential sweep}{Equal energy per octave, and harmonic-distortion products separate in time (they land before the main peak, §\ref{sec:window}, Fig.~\ref{fig:F04}).}
+
+% ---------------------------------------------------------------------
+\subsection{Deconvolution by regularized spectral division}\label{sec:deconv}
+Each recording is modeled as $y_i[n] = (x * h_i)[n] + v_i[n]$, where $v_i$ is room noise. The
+impulse response is estimated in the frequency domain:
+\begin{equation}
+H_i[k]=\frac{Y_i[k]\,X^*[k]}{|X[k]|^2+\lambda},\qquad \lambda=10^{-3}\max_k|X[k]|^2,\qquad N=2^{\lceil\log_2(L_x+L_y)\rceil}.
+\end{equation}
+With $L_x = 1{,}058{,}400$ (resampled sweep) and $L_y = 970{,}200$, $N = 2^{21} = 2{,}097{,}152$.
+\wslot{W17}{SB}{explain the deconvolution in plain words}{Zero-padding to $N$ makes the DFT's circular convolution equal linear convolution; $\lambda$ prevents dividing by near-zero outside the sweep band.}
+\val{V06}{FG}{confirm $\lambda$ and $N$ match the MATLAB code}
+
+% ---------------------------------------------------------------------
+\subsection{Windowing}\label{sec:window}
+The impulse response is kept from 5 ms before the direct-sound peak to 500 ms after it, which
+gives a frequency resolution of $\Delta f = 1/0.5\text{ s} = 2$ Hz and removes the distortion
+products, which appear at negative time (Fig.~\ref{fig:F03}).
+\wslot{W18}{SB}{window length vs.\ $T_{60}$}{$T_{60} \approx 0.8$--$1.0$ s, so a 500 ms window cuts off part of the decay. Justify it (resolution vs.\ noise) or lengthen it; say which.}
+
+% ---------------------------------------------------------------------
+\subsection{Fractional-octave smoothing}
+\begin{equation}
+|H_{sm}(f)|^2=\operatorname{mean}\big\{|H(f')|^2:\ f\,2^{-1/12}\le f'\le f\,2^{1/12}\big\}\qquad (1/6\text{ octave}).
+\end{equation}
+\wslot{W19}{SB}{why 1/6 octave}{Tunable parameter: 1/3 hides the modes we want to cut, raw is too noisy to pick peaks from (Fig.~\ref{fig:F05}).}
+
+% ---------------------------------------------------------------------
+\subsection{Weighted spatial average}
+\begin{equation}
+|H_{avg}(f)|^2=\frac{\sum_{i=1}^{10} w_i|H_i(f)|^2}{\sum_{i=1}^{10} w_i},
+\end{equation}
+normalized so the 500--1500 Hz mean equals 0 dB. The weights $w_i$ are listed in Table~\ref{tab:T2}.
+\csvslot{T2}{SB}{data/raw/weights.csv}{Position weights $w_i$.}{pos,weight}{10 rows, one per position.}
+\wslot{W20}{SB}{why these weights}{E.g., dance-floor positions weighted higher than the edges; say what the weights express.}
+
+% ---------------------------------------------------------------------
+\subsection{Correction band}\label{sec:band}
+Room modes dominate below the transition (Schroeder) frequency~\cite{schroeder}
+\begin{equation}
+f_S\approx 2000\sqrt{T_{60}/V}\qquad (T_{60}\text{ in s},\ V\text{ in m}^3).
+\end{equation}
+With $T_{60} =$ \val{V07}{FG}{$T_{60}$ from Schroeder backward integration, s} and
+the room volume $V$ from §\ref{sec:data}, $f_S \approx$ \val{V08}{SB}{$f_S$, Hz}, so correction is limited to frequencies below it.
+\wslot{W21}{SB}{why correct only below $f_S$}{Below $f_S$ the response is a few strong modes shared by most seats; above it, the response changes from seat to seat, so a single filter would help one seat and hurt another~\cite{toole}.}
+
+% ---------------------------------------------------------------------
+\subsection{Filter design}\label{sec:design}
+Each correction filter is a peaking biquad~\cite{rbj} with gain $G$ (dB), center $f_0$ and quality factor $Q$.
+With $A=10^{G/40}$, $\omega_0=2\pi f_0/f_s$ and $\alpha=\sin\omega_0/(2Q)$,
+\begin{equation}
+H(z)=\frac{(1+\alpha A)-2\cos\omega_0\,z^{-1}+(1-\alpha A)z^{-2}}{(1+\alpha/A)-2\cos\omega_0\,z^{-1}+(1-\alpha/A)z^{-2}}.
+\end{equation}
+Analysis is done at 44.1 kHz, but $\omega_0$ uses the STM32 rate $f_s \approx 47{,}991$ Hz; using 44.1 kHz would shift every filter about 9\% upward.
+The target curve is \val{V09}{SB}{flat or bass-tilted (decide)}; the design uses \val{V10}{FG}{number of sections} sections, listed in Table~\ref{tab:T3}.
+\wslot{W22}{SB}{design rules and their reasons}{Cut-only ($G \le 0$: dips are cancellations, and boosting costs headroom), maximum cut $\approx -10$ dB, $Q$ limits, how peaks are picked from (measured $-$ target), how the section count was chosen (Fig.~\ref{fig:F11}).}
+\csvslot{T3}{FG}{data/biquads.csv}{Final correction filters at $f_s \approx 47{,}991$ Hz.}{section,f0 (Hz),G (dB),Q}{Export from the filter-design script, one row per biquad.}
+
+% ---------------------------------------------------------------------
+\subsection{Stability and structure}
+\wslot{W23}{SB}{stability and structure}{Largest pole radius \val{V11}{FG}{max |pole|} ($<1$, Fig.~\ref{fig:F09}); why a cascade of second-order sections instead of one high-order filter; float32 coefficient precision; CMSIS sign convention $\{b_0,b_1,b_2,-a_1,-a_2\}$~\cite{cmsis}.}
+
+% ---------------------------------------------------------------------
+\subsection{Real-time implementation}\label{sec:realtime}
+\guide{Henry writes this subsection. Keep it about the DSP: rates, block size, latency, the filter routine, CPU budget.}
+\wslot{W24}{HM}{audio path and buffering}{SAI/I$^2$S at $f_s \approx 47{,}991$ Hz (MCLK 12.29 MHz $= 256 f_s$), 24-bit samples in 32-bit slots, circular DMA ping-pong with 256-frame halves (5.33 ms each). Measured input-to-output latency \val{V12}{HM}{latency, ms} (Fig.~\ref{fig:F12}).}
+\wslot{W25}{HM}{the filter routine}{\texttt{arm\_biquad\_cascade\_df1\_f32} with per-channel state; int32$\leftrightarrow$float conversion and scaling; CPU time per block \val{V13}{HM}{$\mu$s per block / \% of 5.33 ms}.}
+\wslot{W26}{HM}{safety features}{Watchdog, mute pin with warm-up, DPDT bypass switch, SAI error reset.}
