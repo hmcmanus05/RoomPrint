@@ -4,7 +4,7 @@ Measurement-based IIR room correction for a live sound system. Developed for a D
 
 An exponential sine sweep is played through a house sound system and recorded at ten weighted listening positions. Each recording is deconvolved into an impulse response, trimmed, smoothed and averaged across positions. Four cut-only peaking biquads are fitted by least squares to the gap between the averaged response and a bass-forward target curve. The resulting eighth-order filter runs in real time on an STM32F767 between the DJ mixer and the speaker processor.
 
-The full write-up is the project report, *Roomprint: Measurement-Based IIR Room Correction for Live Sound Systems* (final report, December 2026). Figure numbers below refer to that report.
+The full write-up is the project report, *Roomprint: Measurement-Based IIR Room Correction for Live Sound Systems* (final report, December 2026; [`report/Roomprint Final Report.pdf`](report/Roomprint%20Final%20Report.pdf)). Figure numbers below refer to that report.
 
 Result: the weighted bass error to the target fell from 6.2 dB to 1.3 dB and the mid error from 1.6 dB to 0.8 dB.
 
