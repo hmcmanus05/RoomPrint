@@ -33,7 +33,7 @@ The coefficients committed in `data/filter/` are the ones running on the STM32. 
 |---|---|
 | `scripts/` | Python measurement, filter design and analysis. `roomlib.py` holds the shared steps: resampling, deconvolution, trimming, smoothing. |
 | `matlab/` | `check_take.m` (clipping check per take), `verify_filter.m` (MATLAB check of the exported filter), `compare_filter.m` (filter-on vs. bypass at one position), `SweepGeneration.m` (sweep generation script). |
-| `firmware/` | STM32 source. `filter_integration.c` is the filter stage (CMSIS `arm_biquad_cascade_df1_f32`). |
+| `firmware/` | STM32 source as run on the board. `roomprint.c` is the main program and filter loop (a four-stage direct form I biquad cascade), `init.c`/`init.h` set up the clocks, SAI, DMA and watchdog, and `filter_coeffs.h` holds the coefficients from `design_filter.py`. |
 | `data/raw/` | Played sweep, before-filter recordings, position weights. |
 | `data/raw/post/` | After-filter recordings (STM32 in the chain, filter on). |
 | `data/filter/` | Designed filter: coefficients, C header, design summary, bench test audio. |
