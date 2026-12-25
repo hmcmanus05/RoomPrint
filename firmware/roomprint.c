@@ -58,7 +58,7 @@ typedef struct { double x1, x2, y1, y2; } StageHistory;
 //creates an array of stage histories, 2 is for L and R, and one column for each filter stage
 static StageHistory hist[2][FILTER_NUM_STAGES];
 
-static inline double cascadeDF1(double x, DF1State *s) {
+static inline double cascadeDF1(double x, StageHistory *s) {
 	for (int k = 0; k < FILTER_NUM_STAGES; k++) {
 
 		//
@@ -129,7 +129,7 @@ int main(void) {
 			NVIC_SystemReset();
 		}
 
-		//"Warm up" allows first set of values to reach DAC before being unmuted, 50ms >> ~11ms delay
+		//"Warm up" allows first set of values to reach DAC before being unmuted, 50 blocks = ~267ms >> ~11ms delay
 		if (muted && count >= 50) {
 			Unmute();
 			muted = false;
@@ -152,7 +152,7 @@ void filterBlock(uint16_t start, uint16_t stop){
 		//as this provides headroom to bring bass levels up +6db
 		//both need division by 2^31 to convert to float in range [-1, 1]
 
-		double y = cascadeDF1(rxBuf[i] / 2147483648.0, st[i & 1]);
+		double y = cascadeDF1(rxBuf[i] / 2147483648.0, hist[i & 1]);
 		//double y = cascadeDF1(rxBuf[i] / 2147483648.0 * 0.5032, hist[i & 1]);
 
 		//Bounds control
