@@ -4,12 +4,11 @@ Method (Section IV): sweep resampled 48k->44.1k (147/160), regularized FFT decon
 (lambda = 1e-3 max|X|^2), trim -5/+500 ms around the direct sound, power-domain octave smoothing,
 normalized to the 500-1500 Hz mean.
 Report figures written: sweep_spectrograms (Fig. 4), positions_overlay (Fig. 5),
-starter_decay_t60 (Fig. 7), starter_spectrograms_retake (Fig. 11), starter_smoothing_compare (Fig. 12).
-starter_ir_window.png is also written but is not in the final report. The other starter_*.png files are early drafts not used in the report."""
+starter_decay_t60 (Fig. 7), starter_spectrograms_retake (Fig. 11), starter_smoothing_compare (Fig. 12)."""
 import numpy as np, soundfile as sf, matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from scipy.signal import resample_poly, spectrogram, freqz, tf2zpk
+from scipy.signal import resample_poly, spectrogram
 from pathlib import Path
 
 R = Path("data/raw"); OUT = Path("figures")
@@ -65,21 +64,7 @@ for a, sig, t in [(ax[0], x, "Played sweep (room_sweep.wav, resampled)"), (ax[1]
     a.set_yscale("log"); a.set_ylim(20, 20000); a.set_xlabel("Time (s)"); a.set_ylabel("Frequency (Hz)"); a.set_title(t, fontsize=10); a.grid(False)
 fig.tight_layout(); fig.savefig(OUT/"starter_spectrograms_retake.png"); plt.close(fig)
 
-# 2. impulse response + window, and log view showing distortion products
-h, hw, k, _ = H["x4_t2"]; t = (np.arange(len(h)) - k)/FS*1e3
-fig, ax = plt.subplots(1, 2, figsize=(11, 3.6))
-sel = (t > -50) & (t < 600)
-ax[0].plot(t[sel], h[sel]/np.max(np.abs(h)), lw=.7, color="C0")
-ax[0].axvspan(-5, 500, color="C1", alpha=.12, label="analysis window (-5 to +500 ms)")
-ax[0].set_xlabel("Time relative to direct sound (ms)"); ax[0].set_ylabel("Normalized amplitude"); ax[0].legend(loc="upper right", fontsize=8)
-pre = int(1.5*FS); hr = np.roll(h, pre - k); tr = (np.arange(len(hr)) - pre)/FS*1e3  # negative time wraps to the array end
-sel = (tr > -1500) & (tr < 1000)
-ax[1].plot(tr[sel], 20*np.log10(np.abs(hr[sel])/np.max(np.abs(h))+1e-9), lw=.4, color="C0")
-ax[1].axvspan(-5, 500, color="C1", alpha=.12); ax[1].set_ylim(-110, 5)
-ax[1].set_xlabel("Time relative to direct sound (ms)"); ax[1].set_ylabel("Level (dB re peak)")
-fig.tight_layout(); fig.savefig(OUT/"starter_ir_window.png"); plt.close(fig)
-
-# 3. smoothing comparison (tunable parameter)
+# 2. smoothing comparison (tunable parameter)
 f, P = mag(H["x4_t2"][1]); m = (f >= 20) & (f <= 2000)
 fig, ax = plt.subplots(figsize=(9, 3.8))
 ax.semilogx(f[m], norm_db(f, P)[m], lw=.5, color="0.7", label="raw")
@@ -88,7 +73,7 @@ ax.semilogx(f[m], norm_db(f, smooth(f, P, 3))[m], lw=1.4, color="C3", label="1/3
 ax.set_xlim(20, 2000); ftick(ax, 20, 2000); ax.set_ylim(-35, 25); ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("dB re 500-1500 Hz mean"); ax.legend(fontsize=8)
 fig.tight_layout(); fig.savefig(OUT/"starter_smoothing_compare.png"); plt.close(fig)
 
-# 4. Schroeder backward integration -> T60 (average of positions, broadband, from full IR)
+# 3. Schroeder backward integration -> T60 (average of positions, broadband, from full IR)
 fig, ax = plt.subplots(figsize=(7, 3.8)); T60s = []
 for p in POS:
     h, _, k, _ = H[p]; e = np.roll(h, -k)[:int(1.0*FS)]**2
@@ -102,60 +87,9 @@ ax.plot([0, 1000], [0, -60*1.0/T60], "k--", lw=1.2, label="T20 line fit (median)
 ax.set_ylim(-60, 2); ax.set_xlabel("Time after direct sound (ms)"); ax.set_ylabel("Energy decay (dB)"); ax.legend(fontsize=8)
 fig.tight_layout(); fig.savefig(OUT/"starter_decay_t60.png"); plt.close(fig)
 
-# 5. illustrative peaking biquad at the largest bass peak of the average + pole-zero plot
-f, _ = mag(H["x1"][1]); A6 = norm_db(f, smooth(f, avgP, 6))
-b_ = (f >= 60) & (f <= 200); f0 = f[b_][np.argmax(A6[b_])]; G, Q, fsr = -8.0, 4.0, 47991
-A = 10**(G/40); w0 = 2*np.pi*f0/fsr; al = np.sin(w0)/(2*Q)
-bq = np.array([1+al*A, -2*np.cos(w0), 1-al*A]); aq = np.array([1+al/A, -2*np.cos(w0), 1-al/A]); bq, aq = bq/aq[0], aq/aq[0]
-w, Hb = freqz(bq, aq, worN=np.logspace(np.log10(10), np.log10(20000), 2000), fs=fsr)
-z, pz, _ = tf2zpk(bq, aq)
-fig, ax = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [1.6, 1]})
-ax[0].semilogx(w, 20*np.log10(np.abs(Hb)), color="C2", lw=1.5)
-ax[0].set_xlim(20, 2000); ftick(ax[0], 20, 2000); ax[0].set_xlabel("Frequency (Hz)"); ax[0].set_ylabel("Gain (dB)")
-th = np.linspace(0, 2*np.pi, 400); ax[1].plot(np.cos(th), np.sin(th), "k", lw=.6)
-ax[1].plot(z.real, z.imag, "o", mfc="none", color="C0", ms=8, label="zeros")
-ax[1].plot(pz.real, pz.imag, "x", color="C3", ms=8, label="poles")
-ax[1].set_xlim(0.97, 1.005); ax[1].set_ylim(-0.03, 0.03); ax[1].set_aspect("equal"); ax[1].legend(fontsize=8)
-ax[1].set_xlabel("Re(z)"); ax[1].set_ylabel("Im(z)")
-fig.tight_layout(); fig.savefig(OUT/"starter_biquad_example.png"); plt.close(fig)
+print(f"T60 median={T60:.2f} s  ({', '.join(f'{v:.2f}' for v in T60s)})")
 
-# 6. predicted effect of that one biquad on the average (bass band)
-_, Hf = freqz(bq, aq, worN=f, fs=fsr); m = (f >= 20) & (f <= 500)
-fig, ax = plt.subplots(figsize=(9, 3.8))
-ax.semilogx(f[m], A6[m], color="k", lw=1.6, label="measured average (1/6 oct)")
-ax.semilogx(f[m], 20*np.log10(np.abs(Hf[m])), color="C2", lw=1.2, label="one peaking biquad")
-ax.semilogx(f[m], A6[m] + 20*np.log10(np.abs(Hf[m])), color="C0", lw=1.6, label="predicted corrected")
-ax.axhline(0, color="0.5", lw=.8, ls=":"); ax.set_xlim(20, 500); ftick(ax, 20, 500); ax.set_ylim(-30, 20)
-ax.set_xlabel("Frequency (Hz)"); ax.set_ylabel("dB re 500-1500 Hz mean"); ax.legend(fontsize=8)
-fig.tight_layout(); fig.savefig(OUT/"starter_predicted_correction.png"); plt.close(fig)
-# 7. before/after template: greedy cut-only design (Q=4, max -10 dB) on the average, applied to every position
-def peq(f0, G, Q=4.0, fsr=47991):
-    A = 10**(G/40); w0 = 2*np.pi*f0/fsr; al = np.sin(w0)/(2*Q)
-    b = np.array([1+al*A, -2*np.cos(w0), 1-al*A]); a = np.array([1+al/A, -2*np.cos(w0), 1-al/A]); return b/a[0], a/a[0]
-cur = A6.copy(); corr = np.zeros_like(f); band = (f >= 80) & (f <= 300); secs = []
-for _ in range(4):
-    i = np.argmax(np.where(band, cur, -99)); ex = cur[i]
-    if ex < 2: break
-    b, a = peq(f[i], -min(ex, 10)); _, Hs = freqz(b, a, worN=f, fs=47991); g = 20*np.log10(np.abs(Hs))
-    cur += g; corr += g; secs.append((f[i], -min(ex, 10)))
-mb = (f >= 80) & (f <= 400)
-rms = lambda d: np.sqrt(np.mean(d[mb]**2))
-before = [rms(norm_db(f, smooth(f, H[p][3], 6))) for p in POS]; after = [rms(norm_db(f, smooth(f, H[p][3], 6)) + corr) for p in POS]
-fig, ax = plt.subplots(1, 2, figsize=(12, 4), gridspec_kw={"width_ratios": [1.5, 1]})
-m = (f >= 20) & (f <= 1000)
-for p in POS:
-    d = norm_db(f, smooth(f, H[p][3], 6)); ax[0].semilogx(f[m], d[m], color="0.75", lw=.5); ax[0].semilogx(f[m], (d+corr)[m], color="C0", lw=.5, alpha=.35)
-ax[0].semilogx(f[m], A6[m], "k", lw=1.8, label="average, uncorrected")
-ax[0].semilogx(f[m], (A6+corr)[m], color="C0", lw=1.8, label="average, corrected (predicted)")
-ax[0].axhline(0, color="C3", lw=1, ls="--", label="target (flat)"); ax[0].axvspan(80, 300, color="C2", alpha=.08, label="correction band")
-ax[0].set_xlim(20, 1000); ftick(ax[0], 20, 1000); ax[0].set_ylim(-30, 20); ax[0].set_xlabel("Frequency (Hz)"); ax[0].set_ylabel("dB re 500-1500 Hz mean"); ax[0].legend(fontsize=7, loc="lower right")
-ix = np.arange(len(POS)); ax[1].bar(ix-.2, before, .4, color="0.6", label="uncorrected"); ax[1].bar(ix+.2, after, .4, color="C0", label="corrected (predicted)")
-ax[1].set_xticks(ix); ax[1].set_xticklabels([p.split("_")[0].upper() for p in POS], fontsize=8); ax[1].set_ylabel("RMS deviation from target, 80-400 Hz (dB)"); ax[1].legend(fontsize=7)
-fig.tight_layout(); fig.savefig(OUT/"starter_before_after_template.png"); plt.close(fig)
-print("sections:", [(round(a), round(b, 1)) for a, b in secs], "mean RMS before/after:", round(np.mean(before), 1), round(np.mean(after), 1))
-print(f"f0={f0:.1f} Hz  T60 median={T60:.2f} s  ({', '.join(f'{v:.2f}' for v in T60s)})")
-
-# 8. Fig. 4: played sweep vs. the clipped first take at position 4 (x4_take1_clipped.wav, replaced by x4_t2.wav)
+# 4. Fig. 4: played sweep vs. the clipped first take at position 4 (x4_take1_clipped.wav, replaced by x4_t2.wav)
 y4 = load("x4_take1_clipped")
 clip = np.flatnonzero(np.abs(y4) >= 0.999)/FS             # clipped sample times (s)
 def f_at(t, n=8192):                                                           # strongest frequency in the recording around time t
@@ -171,7 +105,7 @@ ax[1].text(clip.max()+0.15, 35, f"clipped\n~{f_at(clip.min()):.0f}-{f_at(clip.ma
 fig.tight_layout(); fig.savefig(OUT/"sweep_spectrograms.png"); plt.close(fig)
 print(f"x4 first take: {len(clip)} clipped samples at {clip.min():.2f}-{clip.max():.2f} s (~{f_at(clip.min()):.0f}-{f_at(clip.max()):.0f} Hz), length {len(y4)/FS:.1f} s")
 
-# 9. Fig. 5: all ten positions, 1/6-octave smoothed, with their power average
+# 5. Fig. 5: all ten positions, 1/6-octave smoothed, with their power average
 f, _ = mag(H["x1"][1]); m = (f >= 20) & (f <= 20000)
 fig, ax = plt.subplots(figsize=(10, 4.6))
 for c, p in zip(plt.cm.viridis(np.linspace(0, .9, len(POS))), POS):
