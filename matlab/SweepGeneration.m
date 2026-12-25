@@ -1,6 +1,6 @@
 
 % Room measurement logarithmic sine sweep
-fs = 44100;       % Sampling frequency (Hz)
+fs = 48000;       % Sampling frequency (Hz)
 T = 20;           % Sweep duration (seconds)
 f0 = 20;          % Starting frequency (Hz)
 f1 = 20000;       % Ending frequency (Hz)
